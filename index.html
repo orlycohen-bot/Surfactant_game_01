@@ -55,7 +55,7 @@
             </div>
         </main>
 
-        <!-- סרגל צד (צד ימין, כיוון טסט עברי RTL) -->
+        <!-- סרגל צד (צד ימין, כיוון טקסט עברי RTL) -->
         <aside dir="rtl" class="w-full md:w-[340px] lg:w-[370px] h-[38vh] md:h-full bg-white border-t md:border-t-0 md:border-r border-slate-200 shadow-xl flex flex-col justify-between p-4 md:p-5 overflow-y-auto z-10">
             
             <!-- חלק עליון: כותרת, מקרא וכפתור איפוס -->
@@ -491,7 +491,8 @@
                             vx: 0,
                             vy: 0,
                             r: r,
-                            lockedMicelle: null
+                            lockedMicelle: null,
+                            touchingOil: false
                         });
                         placed = true;
                         break;
@@ -505,7 +506,8 @@
                         vx: 0,
                         vy: 0,
                         r: r,
-                        lockedMicelle: null
+                        lockedMicelle: null,
+                        touchingOil: false
                     });
                 }
             }
@@ -653,7 +655,8 @@
                     vx: 0,
                     vy: 0,
                     r: oilR,
-                    lockedMicelle: null
+                    lockedMicelle: null,
+                    touchingOil: false
                 });
             }
 
@@ -1327,6 +1330,29 @@
                     }
                 }
 
+                // בשלבים 1 ו-3: +2 נקודות לכל טיפת שמן חופשית שנוגעת בטיפת שמן אחרת
+                for (const oil of state.oils) {
+                    oil.touchingOil = false;
+                }
+                for (let i = 0; i < state.oils.length; i++) {
+                    const o1 = state.oils[i];
+                    if (o1.lockedMicelle) continue;
+                    for (let j = i + 1; j < state.oils.length; j++) {
+                        const o2 = state.oils[j];
+                        if (o2.lockedMicelle) continue;
+                        const maxDist = o1.r + o2.r + touchThreshold;
+                        if (distSq(o1.x, o1.y, o2.x, o2.y) <= maxDist * maxDist) {
+                            o1.touchingOil = true;
+                            o2.touchingOil = true;
+                        }
+                    }
+                }
+                for (const oil of state.oils) {
+                    if (oil.touchingOil) {
+                        score += 2;
+                    }
+                }
+
                 // בשלב 3: +4 נקודות על כל טיפת שמן שנכנסת לתוך מיצלה (מקסימום 24 עבור 6 טיפות)
                 if (state.currentStage === 3) {
                     for (const oil of state.oils) {
@@ -1489,7 +1515,7 @@
                 }
             }
 
-            // 5. ציור תוויות ניקוד דינמיות על גבי האינטראקציות (-1, +1, +4)
+            // 5. ציור תוויות ניקוד דינמיות על גבי האינטראקציות (-1, +1, +2, +4)
             drawFloatingScoreCues();
 
             // 6. ציור חלקיקי זיקוקים אם קיימים (מוצגים מעל הכל)
@@ -1630,6 +1656,20 @@
 
                         ctx.fillStyle = '#fca5a5';
                         ctx.fillText('-1', w.x, w.y + 0.5);
+                    }
+                }
+
+                // בשלבים 1 ו-3: הצגת "+2" על כל טיפת שמן חופשית שנוגעת בטיפת שמן אחרת
+                ctx.font = 'bold 13px Rubik, sans-serif';
+                for (const oil of state.oils) {
+                    if (oil.touchingOil) {
+                        ctx.fillStyle = 'rgba(6, 78, 59, 0.9)';
+                        ctx.beginPath();
+                        ctx.roundRect(oil.x - 13, oil.y - 9, 26, 18, 5);
+                        ctx.fill();
+
+                        ctx.fillStyle = '#6ee7b7';
+                        ctx.fillText('+2', oil.x, oil.y + 0.5);
                     }
                 }
 
